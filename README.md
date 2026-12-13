@@ -19,12 +19,18 @@ Si más adelante cambiás el script, usá **Implementar → Administrar implemen
 
 ## Cómo calcula
 
-- **Entradas:** una porción por persona que la elige.
-- **Carne:** 450 g crudos por adulto, repartidos entre los cortes que eligió. Las achuras y las alitas pesan menos en el reparto. Chorizo, morcilla, provoleta y verduras asadas van aparte, por persona.
-- **Ensaladas:** 2 porciones de ~150 g por adulto, repartidas entre las que eligió.
-- **Bebidas:** 1,5 L sin alcohol y 600 ml con alcohol por adulto.
+Pasos que ve la familia: Entrada (primero pregunta "¿Querés entrada?"), Asado, Acompañamiento, Bebidas, Postre, Brindis y Resumen. En cada paso se puede agregar una opción que no esté en la lista. Esas opciones aparecen aparte en Compras, porque no se pueden calcular solas.
+
+- **Entrada:** una porción por persona. Si alguien elige varias, cada una se achica.
+- **Asado:** 450 g crudos por adulto, repartidos entre los cortes que eligió. Achuras y alitas pesan menos en el reparto. Chorizo, morcilla, provoleta y verduras asadas van aparte, por persona.
+- **Acompañamiento (plato ideal):** un plato de unos 300 g repartido entre los ingredientes que eligió. El aderezo se calcula aparte.
+- **Bebidas:** 1,5 L por adulto, repartidos según la marca que vota cada uno.
+- **Helado Grido:** 150 g por adulto. Primero se calcula cuántos potes de 3 L hacen falta para todos y después se asignan a los más votados.
+- **Brindis:** 250 ml por adulto.
 - **Hambre:** "Poquito" es 70 % y "Mucha" es 130 %.
 - **Chicos:** cada uno suma 40 % de un adulto promedio, sin alcohol.
-- **Margen:** se agrega un 10 % extra y se redondea a lo que se puede comprar (¼ kg, botellas, etc.).
+- **Margen:** se agrega un 10 % extra y se redondea a lo que se puede comprar.
+
+Para probar sin tocar la planilla real, agregá `?prueba` al link (o `?admin&prueba` para el panel; el PIN de prueba es 2412).
 
 Todo se puede cambiar desde el panel, en las pestañas **Ajustes** y **Menú y precios**.
