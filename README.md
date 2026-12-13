@@ -19,7 +19,8 @@ Si más adelante cambiás el script, usá **Implementar → Administrar implemen
 
 ## Cómo calcula
 
-- **Carne:** 450 g crudos por adulto, repartidos entre los cortes que eligió. Las achuras pesan menos en el reparto, y chorizo y morcilla cuentan 1 por persona.
+- **Entradas:** una porción por persona que la elige.
+- **Carne:** 450 g crudos por adulto, repartidos entre los cortes que eligió. Las achuras y las alitas pesan menos en el reparto. Chorizo, morcilla, provoleta y verduras asadas van aparte, por persona.
 - **Ensaladas:** 2 porciones de ~150 g por adulto, repartidas entre las que eligió.
 - **Bebidas:** 1,5 L sin alcohol y 600 ml con alcohol por adulto.
 - **Hambre:** "Poquito" es 70 % y "Mucha" es 130 %.

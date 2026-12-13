@@ -45,7 +45,7 @@ h2{font-size:26px;font-weight:900;margin:22px 0 4px;color:var(--verde)}
 @media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
 .card{background:var(--papel);border:3px solid var(--borde);border-radius:18px;padding:8px 8px 12px;text-align:center;
   position:relative;transition:border-color .15s,background .15s;-webkit-tap-highlight-color:transparent}
-.card .pic{width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#f3ecdd;display:flex;align-items:center;justify-content:center}
+.card .pic{width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#f3ecdd;display:flex;align-items:center;justify-content:center}
 .card .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .emo{font-size:64px;line-height:1}
 .card .nm{font-weight:800;font-size:17px;margin-top:8px;line-height:1.2}
@@ -189,47 +189,86 @@ const DEFAULT_MENU = {
     vino:{n:'Vino tinto',u:'ml',shop:'bebidas',pack:750,packN:'botella',step:1,price:0,alc:true},
     sidra:{n:'Sidra',u:'ml',shop:'bebidas',pack:720,packN:'botella',step:1,price:0,alc:true},
     champagne:{n:'Champagne',u:'ml',shop:'bebidas',pack:750,packN:'botella',step:1,price:0,alc:true},
+    matambre:{n:'Matambre',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    tapa_asado:{n:'Tapa de asado',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    colita:{n:'Colita de cuadril',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    cuadril:{n:'Cuadril / tapa de nalga',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    pechito:{n:'Pechito de cerdo',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    carre:{n:'Carré de cerdo',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    pata_muslo:{n:'Pata y muslo',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    alitas:{n:'Alitas de pollo',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    rinones:{n:'Riñones',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    peceto:{n:'Peceto',u:'g',shop:'carniceria',pack:1000,packN:'kg',step:.25,price:0},
+    provoleta:{n:'Provoleta (≈200 g)',u:'u',shop:'fiambreria',pack:1,packN:'u',step:1,price:0},
+    salame:{n:'Salame',u:'g',shop:'fiambreria',pack:1000,packN:'kg',step:.25,price:0},
+    queso:{n:'Queso para picada',u:'g',shop:'fiambreria',pack:1000,packN:'kg',step:.25,price:0},
+    jamon_crudo:{n:'Jamón crudo',u:'g',shop:'fiambreria',pack:1000,packN:'kg',step:.25,price:0},
+    morron:{n:'Morrón',u:'g',shop:'verduleria',pack:1000,packN:'kg',step:.5,price:0},
+    berenjena:{n:'Berenjena',u:'g',shop:'verduleria',pack:1000,packN:'kg',step:.5,price:0},
+    zapallito:{n:'Zapallito',u:'g',shop:'verduleria',pack:1000,packN:'kg',step:.5,price:0},
+    atun:{n:'Atún',u:'g',shop:'almacen',pack:170,packN:'lata',step:1,price:0},
+    crema:{n:'Crema de leche',u:'ml',shop:'almacen',pack:200,packN:'pote 200 ml',step:1,price:0},
+    aceitunas:{n:'Aceitunas',u:'g',shop:'almacen',pack:200,packN:'frasco',step:1,price:0},
+    bocado:{n:'Bocado de maní',u:'u',shop:'almacen',pack:1,packN:'u',step:1,price:0},
+    anana:{n:'Ananá fizz',u:'ml',shop:'bebidas',pack:750,packN:'botella',step:1,price:0},
     carbon:{n:'Carbón',u:'g',shop:'otros',pack:4000,packN:'bolsa 4 kg',step:1,price:0},
     hielo:{n:'Hielo',u:'g',shop:'otros',pack:2000,packN:'bolsa 2 kg',step:1,price:0}
   },
   dishes: [
-    {id:'costilla',cat:'carne',n:'Costilla (asado de tira)',emoji:'🍖',img:'costilla',w:1,ing:[['costilla',1]]},
-    {id:'falda',cat:'carne',n:'Falda',emoji:'🍖',img:'falda',w:1,ing:[['falda',1]]},
-    {id:'vacio',cat:'carne',n:'Vacío',emoji:'🥩',img:'vacio',w:1,ing:[['vacio',1]]},
-    {id:'entrana',cat:'carne',n:'Entraña',emoji:'🥩',img:'entrana',w:.8,ing:[['entrana',1]]},
-    {id:'entrecot',cat:'carne',n:'Entrecot cortado al revés',emoji:'🥩',img:'entrecot',w:1,ing:[['entrecot',1]]},
-    {id:'bondiola',cat:'carne',n:'Bondiola de cerdo',emoji:'🐷',img:'bondiola',w:1,ing:[['bondiola',1]]},
-    {id:'matambrito',cat:'carne',n:'Matambrito de cerdo',emoji:'🐷',img:'matambrito',w:.8,ing:[['matambrito',1]]},
-    {id:'pechuga',cat:'carne',n:'Pechuga al limón',emoji:'🍗',img:'pechuga',w:1,ing:[['pechuga',1],['limon',1/250]]},
-    {id:'chorizo',cat:'carne',n:'Chorizo',emoji:'🌭',img:'chorizo',fijo:true,ing:[['chorizo',1],['pan',40]]},
-    {id:'morcilla',cat:'carne',n:'Morcilla',emoji:'🌭',img:'morcilla',fijo:true,ing:[['morcilla',1]]},
-    {id:'chinchulines',cat:'carne',n:'Chinchulines',emoji:'🍋',img:'chinchulines',w:.4,ing:[['chinchulines',1],['limon',1/200]]},
-    {id:'molleja',cat:'carne',n:'Mollejas',emoji:'🍋',img:'molleja',w:.4,ing:[['molleja',1],['limon',1/200]]},
+    {id:'costilla',cat:'carne',n:'Costilla (asado de tira)',emoji:'🍖',w:1,ing:[['costilla',1]]},
+    {id:'falda',cat:'carne',n:'Falda',emoji:'🍖',w:1,ing:[['falda',1]]},
+    {id:'vacio',cat:'carne',n:'Vacío',emoji:'🥩',w:1,ing:[['vacio',1]]},
+    {id:'entrana',cat:'carne',n:'Entraña',emoji:'🥩',w:.8,ing:[['entrana',1]]},
+    {id:'entrecot',cat:'carne',n:'Entrecot cortado al revés',emoji:'🥩',w:1,ing:[['entrecot',1]]},
+    {id:'bondiola',cat:'carne',n:'Bondiola de cerdo',emoji:'🐷',w:1,ing:[['bondiola',1]]},
+    {id:'matambrito',cat:'carne',n:'Matambrito de cerdo',emoji:'🐷',w:.8,ing:[['matambrito',1]]},
+    {id:'pechuga',cat:'carne',n:'Pechuga al limón',emoji:'🍗',w:1,ing:[['pechuga',1],['limon',1/250]]},
+    {id:'chorizo',cat:'carne',n:'Chorizo',emoji:'🌭',fijo:true,ing:[['chorizo',1],['pan',40]]},
+    {id:'morcilla',cat:'carne',n:'Morcilla',emoji:'🌭',fijo:true,ing:[['morcilla',1]]},
+    {id:'chinchulines',cat:'carne',n:'Chinchulines',emoji:'🍋',w:.4,ing:[['chinchulines',1],['limon',1/200]]},
+    {id:'molleja',cat:'carne',n:'Mollejas',emoji:'🍋',w:.4,ing:[['molleja',1],['limon',1/200]]},
 
-    {id:'ens_pza',cat:'ensalada',n:'Papa, zanahoria y arvejas',emoji:'🥗',img:'ens_pza',ing:[['papa',70],['zanahoria',50],['arvejas',40],['aceite',8]]},
-    {id:'ens_ppm',cat:'ensalada',n:'Papa y perejil con mayonesa casera (con ajo)',emoji:'🥔',img:'ens_ppm',ing:[['papa',120],['perejil',4],['mayo_ajo',35]]},
-    {id:'ens_ppm_sa',cat:'ensalada',n:'Papa y perejil con mayonesa casera (sin ajo)',emoji:'🥔',img:'ens_ppm_sa',ing:[['papa',120],['perejil',4],['mayo_sa',35]]},
-    {id:'ens_rusa',cat:'ensalada',n:'Ensalada rusa',emoji:'🥗',img:'ens_rusa',ing:[['papa',70],['zanahoria',40],['arvejas',30],['mayonesa',30]]},
-    {id:'ens_ltc',cat:'ensalada',n:'Lechuga, tomate y cebolla',emoji:'🥬',img:'ens_ltc',ing:[['lechuga',50],['tomate',80],['cebolla',25],['aceite',8]]},
-    {id:'ens_tc',cat:'ensalada',n:'Tomate y cebolla',emoji:'🍅',img:'ens_tc',ing:[['tomate',120],['cebolla',35],['aceite',8]]},
-    {id:'ens_zh',cat:'ensalada',n:'Zanahoria rallada y huevo',emoji:'🥕',img:'ens_zh',ing:[['zanahoria',110],['huevo',.5],['aceite',8]]},
-    {id:'ens_rh',cat:'ensalada',n:'Remolacha y huevo',emoji:'🥚',img:'ens_rh',ing:[['remolacha',120],['huevo',.5],['aceite',8]]},
+    {id:'matambre',cat:'carne',n:'Matambre',emoji:'🥩',w:1,ing:[['matambre',1]]},
+    {id:'tapa_asado',cat:'carne',n:'Tapa de asado',emoji:'🥩',w:1,ing:[['tapa_asado',1]]},
+    {id:'colita',cat:'carne',n:'Colita de cuadril',emoji:'🥩',w:1,ing:[['colita',1]]},
+    {id:'cuadril',cat:'carne',n:'Cuadril / tapa de nalga',emoji:'🥩',w:1,ing:[['cuadril',1]]},
+    {id:'pechito',cat:'carne',n:'Pechito de cerdo',emoji:'🐖',w:1,ing:[['pechito',1]]},
+    {id:'carre',cat:'carne',n:'Carré de cerdo',emoji:'🐖',w:1,ing:[['carre',1]]},
+    {id:'pata_muslo',cat:'carne',n:'Pata y muslo',emoji:'🍗',w:1,ing:[['pata_muslo',1]]},
+    {id:'alitas',cat:'carne',n:'Alitas de pollo',emoji:'🍗',w:.6,ing:[['alitas',1]]},
+    {id:'rinones',cat:'carne',n:'Riñones',emoji:'🍢',w:.4,ing:[['rinones',1],['limon',1/200]]},
+    {id:'provoleta',cat:'carne',n:'Provoleta',emoji:'🧀',fijo:true,ing:[['provoleta',.4]]},
+    {id:'verduras',cat:'carne',n:'Verduras asadas',emoji:'🫑',fijo:true,ing:[['morron',60],['berenjena',60],['zapallito',60],['cebolla',40],['aceite',10]]},
 
-    {id:'coca',cat:'bebida',n:'Gaseosa cola',emoji:'🥤',img:'coca',ing:[['coca',1]]},
-    {id:'lima',cat:'bebida',n:'Gaseosa lima-limón',emoji:'🥤',img:'lima',ing:[['lima',1]]},
-    {id:'naranja',cat:'bebida',n:'Gaseosa naranja',emoji:'🍊',img:'naranja',ing:[['naranja',1]]},
-    {id:'agua',cat:'bebida',n:'Agua',emoji:'💧',img:'agua',ing:[['agua',1]]},
-    {id:'cerveza',cat:'bebida',n:'Cerveza',emoji:'🍺',img:'cerveza',alc:true,ing:[['cerveza',1]]},
-    {id:'vino',cat:'bebida',n:'Vino tinto',emoji:'🍷',img:'vino',alc:true,ing:[['vino',1]]},
+    {id:'picada',cat:'entrada',n:'Picada (fiambres y quesos)',emoji:'🧀',ing:[['salame',40],['queso',50],['jamon_crudo',30],['aceitunas',15],['pan',30]]},
+    {id:'vitel',cat:'entrada',n:'Vitel toné',emoji:'🍽️',ing:[['peceto',120],['atun',25],['mayonesa',40],['crema',15]]},
 
-    {id:'pandulce',cat:'postre',n:'Pan dulce',emoji:'🍞',img:'pandulce',ing:[['pandulce',1/6]]},
-    {id:'turron',cat:'postre',n:'Turrón',emoji:'🍬',img:'turron',ing:[['turron',1/4]]},
-    {id:'garrapinada',cat:'postre',n:'Garrapiñadas',emoji:'🥜',img:'garrapinada',ing:[['garrapinada',40]]},
-    {id:'budin',cat:'postre',n:'Budín',emoji:'🍰',img:'budin',ing:[['budin',1/8]]},
-    {id:'helado',cat:'postre',n:'Helado',emoji:'🍨',img:'helado',ing:[['helado',150]]},
-    {id:'frutas',cat:'postre',n:'Ensalada de frutas',emoji:'🍓',img:'frutas',ing:[['frutas',200]]},
-    {id:'sidra',cat:'postre',n:'Sidra para brindar',emoji:'🥂',img:'sidra',alc:true,ing:[['sidra',180]]},
-    {id:'champagne',cat:'postre',n:'Champagne para brindar',emoji:'🍾',img:'champagne',alc:true,ing:[['champagne',180]]},
+    {id:'ens_pza',cat:'ensalada',n:'Papa, zanahoria y arvejas',emoji:'🥗',ing:[['papa',70],['zanahoria',50],['arvejas',40],['aceite',8]]},
+    {id:'ens_ppm',cat:'ensalada',n:'Papa y perejil con mayonesa casera (con ajo)',emoji:'🥔',ing:[['papa',120],['perejil',4],['mayo_ajo',35]]},
+    {id:'ens_ppm_sa',cat:'ensalada',n:'Papa y perejil con mayonesa casera (sin ajo)',emoji:'🥔',ing:[['papa',120],['perejil',4],['mayo_sa',35]]},
+    {id:'ens_rusa',cat:'ensalada',n:'Ensalada rusa',emoji:'🥗',ing:[['papa',70],['zanahoria',40],['arvejas',30],['mayonesa',30]]},
+    {id:'ens_ltc',cat:'ensalada',n:'Lechuga, tomate y cebolla',emoji:'🥬',ing:[['lechuga',50],['tomate',80],['cebolla',25],['aceite',8]]},
+    {id:'ens_tc',cat:'ensalada',n:'Tomate y cebolla',emoji:'🍅',ing:[['tomate',120],['cebolla',35],['aceite',8]]},
+    {id:'ens_zh',cat:'ensalada',n:'Zanahoria rallada y huevo',emoji:'🥕',ing:[['zanahoria',110],['huevo',.5],['aceite',8]]},
+    {id:'ens_rh',cat:'ensalada',n:'Remolacha y huevo',emoji:'🥚',ing:[['remolacha',120],['huevo',.5],['aceite',8]]},
+
+    {id:'coca',cat:'bebida',n:'Gaseosa cola',emoji:'🥤',ing:[['coca',1]]},
+    {id:'lima',cat:'bebida',n:'Gaseosa lima-limón',emoji:'🥤',ing:[['lima',1]]},
+    {id:'naranja',cat:'bebida',n:'Gaseosa naranja',emoji:'🍊',ing:[['naranja',1]]},
+    {id:'agua',cat:'bebida',n:'Agua',emoji:'💧',ing:[['agua',1]]},
+    {id:'cerveza',cat:'bebida',n:'Cerveza',emoji:'🍺',alc:true,ing:[['cerveza',1]]},
+    {id:'vino',cat:'bebida',n:'Vino tinto',emoji:'🍷',alc:true,ing:[['vino',1]]},
+
+    {id:'pandulce',cat:'postre',n:'Pan dulce',emoji:'🍞',ing:[['pandulce',1/6]]},
+    {id:'turron',cat:'postre',n:'Turrón',emoji:'🍬',ing:[['turron',1/4]]},
+    {id:'garrapinada',cat:'postre',n:'Garrapiñadas',emoji:'🥜',ing:[['garrapinada',40]]},
+    {id:'budin',cat:'postre',n:'Budín',emoji:'🍰',ing:[['budin',1/8]]},
+    {id:'helado',cat:'postre',n:'Helado',emoji:'🍨',ing:[['helado',150]]},
+    {id:'frutas',cat:'postre',n:'Ensalada de frutas',emoji:'🍓',ing:[['frutas',200]]},
+    {id:'bocado',cat:'postre',n:'Bocado de maní',emoji:'🍫',ing:[['bocado',2]]},
+    {id:'anana',cat:'postre',n:'Ananá fizz para brindar',emoji:'🍍',ing:[['anana',180]]},
+    {id:'sidra',cat:'postre',n:'Sidra para brindar',emoji:'🥂',alc:true,ing:[['sidra',180]]},
+    {id:'champagne',cat:'postre',n:'Champagne para brindar',emoji:'🍾',alc:true,ing:[['champagne',180]]},
 
     {id:'b_pan',cat:'basico',n:'Pan',emoji:'🥖',ing:[['pan',150]]},
     {id:'b_carbon',cat:'basico',n:'Carbón',emoji:'🔥',ing:[['carbon',1000]]},
@@ -247,15 +286,17 @@ const DEFAULT_AJUSTES = {
 };
 
 const PASOS = [
+  {cat:'entrada', key:'entradas', titulo:'Entradas', pregunta:'¿Qué te gustaría de entrada?', ayuda:'Tocá todas las que quieras. Si no querés ninguna, seguí.'},
   {cat:'carne', key:'carnes', titulo:'Carnes', pregunta:'¿Qué te gustaría comer del asado?', ayuda:'Tocá todas las que quieras. Si no querés ninguna, seguí.'},
   {cat:'ensalada', key:'ensaladas', titulo:'Ensaladas', pregunta:'¿Qué ensaladas te gustan?', ayuda:'Tocá todas las que comerías.'},
   {cat:'bebida', key:'bebidas', titulo:'Bebidas', pregunta:'¿Qué vas a tomar?', ayuda:'Tocá todas las que tomarías en la cena.'},
   {cat:'postre', key:'postres', titulo:'Postre y brindis', pregunta:'¿Y para el postre y el brindis?', ayuda:'Tocá lo que te gustaría.'}
 ];
 const HAMBRE = {poco:{f:.7,t:'Poquito',e:'🙂'}, normal:{f:1,t:'Normal',e:'😋'}, mucho:{f:1.3,t:'Mucha',e:'🤤'}};
-const SHOPS = {carniceria:'🥩 Carnicería', verduleria:'🥕 Verdulería', almacen:'🛒 Almacén', panaderia:'🥖 Panadería', bebidas:'🥤 Bebidas', otros:'📦 Otros'};
-const CATS_ADMIN = {carne:'Carnes', ensalada:'Ensaladas', bebida:'Bebidas', postre:'Postre y brindis', basico:'Básicos (van siempre, por persona)'};
+const SHOPS = {carniceria:'🥩 Carnicería', fiambreria:'🧀 Fiambrería', verduleria:'🥕 Verdulería', almacen:'🛒 Almacén', panaderia:'🥖 Panadería', bebidas:'🥤 Bebidas', otros:'📦 Otros'};
+const CATS_ADMIN = {entrada:'Entradas', carne:'Carnes', ensalada:'Ensaladas', bebida:'Bebidas', postre:'Postre y brindis', basico:'Básicos (van siempre, por persona)'};
 const AYUDA_ING = {
+  entrada:'Cantidad por persona que la elige.',
   carne:'Cantidad por cada gramo de carne (normalmente 1). Si es "por persona", es cuánto come cada uno.',
   ensalada:'Cantidad por porción de ensalada (~150 g).',
   bebida:'Cantidad por cada ml de bebida (normalmente 1).',
@@ -435,6 +476,9 @@ function calcular() {
       .map(id => dish[id]).filter(d => d && d.cat === cat && d.activo !== false);
     PASOS.forEach(p => elegir(datos[p.key], p.cat).forEach(d => { (conteo[d.id] = conteo[d.id] || []).push(nombre); }));
 
+    // Entradas: por persona
+    elegir(datos.entradas, 'entrada').forEach(d => usar(d, 1));
+
     // Carnes: los gramos de la persona se reparten entre los cortes elegidos
     const carnes = elegir(datos.carnes, 'carne');
     const reparto = carnes.filter(d => !d.fijo);
@@ -512,7 +556,7 @@ function empezar(nombre) {
   const d = prev && prev.datos ? clone(prev.datos) : {};
   S.nombre = nombre;
   const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
-  S.draft = {carnes: arr(d.carnes), ensaladas: arr(d.ensaladas), bebidas: arr(d.bebidas), postres: arr(d.postres),
+  S.draft = {entradas: arr(d.entradas), carnes: arr(d.carnes), ensaladas: arr(d.ensaladas), bebidas: arr(d.bebidas), postres: arr(d.postres),
     hambre: HAMBRE[d.hambre] ? d.hambre : 'normal', nota: typeof d.nota === 'string' ? d.nota : ''};
   ir('paso', 0);
 }
