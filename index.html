@@ -125,6 +125,13 @@ td.num,th.num{text-align:right;white-space:nowrap}
 tr.tildado td{text-decoration:line-through;color:#999}
 td input[type=checkbox],label input[type=checkbox]{width:24px;height:24px;vertical-align:middle;accent-color:var(--verde2)}
 .small{font-size:14px;color:var(--suave)}
+.para{font-size:14px;color:var(--texto);margin-top:3px;line-height:1.35}
+details.anular{margin:14px 0}
+details.anular summary{font-size:18px}
+.anu-t{font-weight:900;margin:14px 0 4px}
+.anu{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--borde);cursor:pointer}
+.anu input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--verde2)}
+.anu.no .t{text-decoration:line-through;color:#999}
 .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .campo{display:block;margin:10px 0}
 .campo span{display:block;font-weight:800;font-size:16px;margin-bottom:4px}
@@ -388,6 +395,11 @@ function ajustes() {
   if (!Array.isArray(a.personas)) a.personas = DEFAULT_AJUSTES.personas.slice();
   return a;
 }
+// Platos que el admin decidió no comprar: {idPlato: true}
+function anulados() {
+  const x = ajustes().anulados;
+  return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+}
 function cerrado() {
   const c = ajustes().cierre;
   if (!c) return false;
@@ -492,30 +504,35 @@ function calcular() {
   const m = menu(), a = ajustes();
   const dish = {};
   m.dishes.forEach(d => { dish[d.id] = d; });
-  const tot = {}, totAlc = {};
-  const add = (id, q, alc, depth) => {
+  const anul = anulados();
+  const tot = {}, totAlc = {}, src = {};
+  // src[ingrediente][plato] = personas que lo pidieron (para mostrar "para qué" en Compras)
+  const add = (id, q, alc, depth, dId, quien) => {
     if (!(q > 0) || (depth || 0) > 5) return;
     const it = m.items[id];
     if (!it) return;
     if (Array.isArray(it.sub) && it.sub.length) {
-      it.sub.forEach(([sid, sq]) => add(sid, q * num(sq, 0), alc, (depth || 0) + 1));
+      it.sub.forEach(([sid, sq]) => add(sid, q * num(sq, 0), alc, (depth || 0) + 1, dId, quien));
       return;
     }
     tot[id] = (tot[id] || 0) + q;
     if (alc || it.alc) totAlc[id] = (totAlc[id] || 0) + q;
+    const s = (src[id] = src[id] || {});
+    const set = (s[dId] = s[dId] || new Set());
+    if (quien) set.add(quien);
   };
   // Lo que tiene alcohol no suma el extra para chicos
-  const usar = (d, mult) => (d.ing || []).forEach(([id, q]) => add(id, num(q, 0) * mult, !!d.alc));
+  const usar = (d, mult, quien) => (d.ing || []).forEach(([id, q]) => add(id, num(q, 0) * mult, !!d.alc, 0, d.id, quien));
   const conteo = {}, otras = {};
   const nombres = Object.keys(S.estado.elecciones);
   const n = nombres.length;
+  const elegir = (arr, cat) => arrStr(arr)
+    .filter((id, i, s) => s.indexOf(id) === i)
+    .map(id => dish[id]).filter(d => d && d.cat === cat && d.activo !== false);
 
+  // Primera pasada: quién eligió qué (sin importar lo anulado)
   nombres.forEach(nombre => {
     const datos = (S.estado.elecciones[nombre] || {}).datos || {};
-    const h = (HAMBRE[datos.hambre] || HAMBRE.normal).f;
-    const elegir = (arr, cat) => arrStr(arr)
-      .filter((id, i, s) => s.indexOf(id) === i)
-      .map(id => dish[id]).filter(d => d && d.cat === cat && d.activo !== false);
     const sinEntrada = datos.quiereEntrada === false;
     PASOS.forEach(p => {
       if (p.sino && sinEntrada) return;
@@ -525,48 +542,66 @@ function calcular() {
         (otras[k] = otras[k] || {cat: p.cat, t: t.trim(), quien: []}).quien.push(nombre);
       });
     });
+  });
+
+  // Si todo lo que eligió alguien de un tipo quedó anulado, se le asigna lo más votado que sí se compra
+  const masVotado = (cat, pred) => {
+    const ds = m.dishes.filter(d => d.cat === cat && d.activo !== false && !anul[d.id] && pred(d) && (conteo[d.id] || []).length)
+      .sort((x, y) => conteo[y.id].length - conteo[x.id].length);
+    return ds.length ? [ds[0]] : [];
+  };
+  const filtrar = (orig, cat, pred) => {
+    const pool = orig.filter(pred), k = pool.filter(d => !anul[d.id]);
+    return pool.length && !k.length ? masVotado(cat, pred) : k;
+  };
+  const todo = () => true;
+
+  nombres.forEach(nombre => {
+    const datos = (S.estado.elecciones[nombre] || {}).datos || {};
+    const h = (HAMBRE[datos.hambre] || HAMBRE.normal).f;
+    const sinEntrada = datos.quiereEntrada === false;
 
     // Entradas: una porción; si elige varias, cada una se achica
     if (!sinEntrada) {
-      const en = elegir(datos.entradas, 'entrada');
+      const en = filtrar(elegir(datos.entradas, 'entrada'), 'entrada', todo);
       const f = en.length <= 1 ? 1 : Math.min(1, 1.4 / en.length);
-      en.forEach(d => usar(d, f));
+      en.forEach(d => usar(d, f, nombre));
     }
 
     // Asado: los gramos de la persona se reparten entre los cortes elegidos
     const carnes = elegir(datos.carnes, 'carne');
-    const reparto = carnes.filter(d => !d.fijo);
+    const reparto = filtrar(carnes, 'carne', d => !d.fijo);
     const W = reparto.reduce((s, d) => s + Math.max(0, num(d.w, 1)), 0);
-    reparto.forEach(d => { if (W > 0) usar(d, num(a.carneG, 450) * h * Math.max(0, num(d.w, 1)) / W); });
-    carnes.filter(d => d.fijo).forEach(d => usar(d, h));
+    reparto.forEach(d => { if (W > 0) usar(d, num(a.carneG, 450) * h * Math.max(0, num(d.w, 1)) / W, nombre); });
+    carnes.filter(d => d.fijo && !anul[d.id]).forEach(d => usar(d, h, nombre));
 
     // Acompañamiento: el plato (platoG) se reparte entre los ingredientes
     const ac = elegir(datos.acomp, 'acomp');
-    const ver = ac.filter(d => !d.aderezo), ade = ac.filter(d => d.aderezo);
+    const ver = filtrar(ac, 'acomp', d => !d.aderezo), ade = ac.filter(d => d.aderezo && !anul[d.id]);
     const G = ver.reduce((s, d) => s + Math.max(0, num(d.g, 100)), 0);
     const esc2 = G > 0 ? Math.min(1.5, Math.max(.4, num(a.platoG, 300) * h / G)) : 0;
-    ver.forEach(d => usar(d, esc2));
-    ade.forEach(d => usar(d, h / ade.length));
+    ver.forEach(d => usar(d, esc2, nombre));
+    ade.forEach(d => usar(d, h / ade.length, nombre));
 
     // Bebidas: volumen por persona repartido entre las que eligió
     const beb = elegir(datos.bebidas, 'bebida');
-    const sin = beb.filter(d => !d.alc), con = beb.filter(d => d.alc);
-    sin.forEach(d => usar(d, num(a.sinAlcML, 1500) * h / sin.length));
-    con.forEach(d => usar(d, num(a.brindisML, 250) / con.length));
+    const sin = filtrar(beb, 'bebida', d => !d.alc), con = beb.filter(d => d.alc && !anul[d.id]);
+    sin.forEach(d => usar(d, num(a.sinAlcML, 1500) * h / sin.length, nombre));
+    con.forEach(d => usar(d, num(a.brindisML, 250) / con.length, nombre));
 
     // Postre: por persona; el helado se reparte entre los potes que eligió
     const po = elegir(datos.postres, 'postre');
-    const potes = po.filter(d => d.pote);
-    po.filter(d => !d.pote).forEach(d => usar(d, 1));
-    potes.forEach(d => usar(d, num(a.heladoG, 150) / potes.length));
+    const potes = filtrar(po, 'postre', d => d.pote);
+    filtrar(po, 'postre', d => !d.pote).forEach(d => usar(d, 1, nombre));
+    potes.forEach(d => usar(d, num(a.heladoG, 150) / potes.length, nombre));
 
     // Brindis
-    const br = elegir(datos.brindis, 'brindis');
-    br.forEach(d => usar(d, num(a.brindisML, 250) / br.length));
+    const br = filtrar(elegir(datos.brindis, 'brindis'), 'brindis', todo);
+    br.forEach(d => usar(d, num(a.brindisML, 250) / br.length, nombre));
   });
 
   // Básicos: por cada adulto que eligió
-  if (n > 0) m.dishes.filter(d => d.cat === 'basico' && d.activo !== false).forEach(d => usar(d, n));
+  if (n > 0) m.dishes.filter(d => d.cat === 'basico' && d.activo !== false && !anul[d.id]).forEach(d => usar(d, n, null));
 
   const chicos = Math.max(0, num(a.chicos, 0)), fChico = Math.max(0, num(a.factorChico, .4));
   const kid = n > 0 ? 1 + chicos * fChico / n : 1;
@@ -580,7 +615,10 @@ function calcular() {
     const step = num(it.step, 1) > 0 ? num(it.step, 1) : 1;
     const exacto = q / pack;
     const comprar = Math.ceil(exacto / step - 1e-9) * step;
-    return {id, it, q, exacto, comprar, costo: comprar * Math.max(0, num(it.price, 0))};
+    const para = Object.keys(src[id] || {}).filter(did => dish[did])
+      .map(did => ({d: dish[did], quien: [...src[id][did]]}))
+      .sort((x, y) => y.quien.length - x.quien.length);
+    return {id, it, q, exacto, comprar, para, costo: comprar * Math.max(0, num(it.price, 0))};
   });
 
   // Helado: los potes se calculan para todos juntos y se asignan a los más votados
@@ -877,7 +915,8 @@ function adminResumen() {
     const ds = m.dishes.filter(d => d.cat === p.cat && (c.conteo[d.id] || []).length)
       .sort((x, y) => c.conteo[y.id].length - c.conteo[x.id].length);
     const ot = c.otras.filter(o => o.cat === p.cat);
-    return `<h3>${esc(p.titulo)}</h3>${ds.length || ot.length ? `<ul class="rank">${ds.map(d => `<li><b>${c.conteo[d.id].length}</b> · ${esc(d.pote ? 'Grido ' + d.n : d.n)}
+    const an = anulados();
+    return `<h3>${esc(p.titulo)}</h3>${ds.length || ot.length ? `<ul class="rank">${ds.map(d => `<li><b>${c.conteo[d.id].length}</b> · ${esc(d.pote ? 'Grido ' + d.n : d.n)}${an[d.id] ? ' <span class="small">(no se compra)</span>' : ''}
       <span class="small">(${c.conteo[d.id].map(esc).join(', ')})</span></li>`).join('')}
       ${ot.map(o => `<li><b>${o.quien.length}</b> · ${esc(o.t)} <span class="small">(agregado · ${o.quien.map(esc).join(', ')})</span></li>`).join('')}</ul>` : '<p class="small">Nadie todavía.</p>'}`;
   }).join('')}`;
@@ -900,11 +939,12 @@ function adminCompras() {
     Tildá lo que ya compraste.</p>
   <div class="fila"><button class="btn chico" data-act="copiarLista">Copiar lista</button>
     <a class="btn chico sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoLista(c))}">Mandar por WhatsApp</a></div>
+  ${bloqueAnular(c)}
   ${Object.keys(SHOPS).filter(s => porTienda[s]).map(s => `<div class="tienda">${esc(SHOPS[s])}</div>
     <table><tr><th></th><th>Qué</th><th class="num">Comprar</th><th class="num">Estimado</th></tr>
     ${porTienda[s].map(f => `<tr class="${compras[f.id] ? 'tildado' : ''}">
       <td style="width:34px"><input type="checkbox" data-act="tildar" data-id="${esc(f.id)}" ${compras[f.id] ? 'checked' : ''}></td>
-      <td>${esc(f.it.n)}<div class="small">exacto: ${fmt(f.exacto)} ${esc(f.it.packN)}</div></td>
+      <td>${esc(f.it.n)}<div class="small">exacto: ${fmt(f.exacto)} ${esc(f.it.packN)}</div>${paraHtml(f, c.n)}</td>
       <td class="num"><b>${fmt(f.comprar)} ${esc(f.it.packN)}</b></td>
       <td class="num">${num(f.it.price, 0) > 0 ? plata(f.costo) : '<span class="small">sin precio</span>'}</td></tr>`).join('')}
     </table>`).join('')}
@@ -915,6 +955,42 @@ function adminCompras() {
       <td class="small">${esc((PASOS.find(p => p.cat === o.cat) || {}).titulo || '')}</td><td class="small">${o.quien.map(esc).join(', ')}</td></tr>`).join('')}</table>` : ''}
   <div class="kpis" style="margin-top:16px"><div class="kpi"><b>${plata(total)}</b><small>costo estimado total</small></div></div>
   ${faltanPrecios ? '<div class="aviso">Hay cosas sin precio. Cargalos en <b>Menú y precios</b> para que el estimado sea completo.</div>' : ''}`;
+}
+
+const nombrePlato = d => d.pote ? 'Grido ' + d.n : d.n;
+const quienes = (l, n) => l.length >= n && n > 2 ? 'todos' : l.map(esc).join(', ');
+
+// Debajo de cada cosa a comprar: para qué plato y quién lo pidió
+function paraHtml(f, n) {
+  if (!f.para || !f.para.length) return '';
+  return f.para.map(p => {
+    const nom = nombrePlato(p.d);
+    if (p.d.cat === 'basico' || !p.quien.length) return `<div class="para">Para <b>${esc(nom)}</b> · para todos</div>`;
+    const igual = nom.trim().toLowerCase() === String(f.it.n).trim().toLowerCase();
+    return `<div class="para">${igual ? 'Lo pidieron' : `Para <b>${esc(nom)}</b>`}: ${quienes(p.quien, n)}</div>`;
+  }).join('');
+}
+
+// Lista de lo elegido con tilde: destildado = no se compra
+function bloqueAnular(c) {
+  const m = menu(), an = anulados();
+  const cats = PASOS.map(p => ({cat: p.cat, t: p.titulo})).concat([{cat: 'basico', t: 'Básicos (para todos)'}]);
+  const cuantos = Object.keys(an).filter(id => an[id] && m.dishes.some(d => d.id === id)).length;
+  const secciones = cats.map(({cat, t}) => {
+    const ds = m.dishes.filter(d => d.cat === cat && d.activo !== false && (cat === 'basico' || (c.conteo[d.id] || []).length))
+      .sort((x, y) => (c.conteo[y.id] || []).length - (c.conteo[x.id] || []).length);
+    if (!ds.length) return '';
+    return `<div class="anu-t">${esc(t)}</div>${ds.map(d => {
+      const l = c.conteo[d.id] || [];
+      return `<label class="anu ${an[d.id] ? 'no' : ''}"><input type="checkbox" data-act="anular" data-id="${esc(d.id)}" ${an[d.id] ? '' : 'checked'}>
+        <span><span class="t">${esc(nombrePlato(d))}</span>${cat === 'basico' ? '' : ` <span class="small">(${l.length}: ${quienes(l, c.n)})</span>`}
+        ${an[d.id] ? '<span class="small"> · no se compra</span>' : ''}</span></label>`;
+    }).join('')}`;
+  }).join('');
+  return `<details class="plato anular" data-id="__anular"><summary>Elegir qué se compra${cuantos ? ` <span class="off">(${cuantos} sin comprar)</span>` : ''}</summary>
+    <p class="small">Destildá lo que no vas a comprar. Lo que esa persona tenía para eso pasa a lo otro que eligió del mismo tipo
+    (si no eligió otra cosa, pasa a lo más votado). Los pedidos de la familia no se borran.</p>
+    ${secciones}</details>`;
 }
 
 function textoLista(c) {
@@ -1188,6 +1264,7 @@ document.addEventListener('click', async e => {
       const a = S.admin.ajDraft;
       a.personas = [...new Set(a.personas.map(s => String(s).trim().slice(0, 40)).filter(Boolean))];
       if (!a.personas.length) { alert('Tiene que haber al menos una persona.'); break; }
+      a.anulados = clone(anulados());
       guardarConfig('ajustes', a, 'Ajustes guardados').then(ok => { if (ok) { S.admin.ajDraft = null; renderSeguro(); } });
       break;
     }
@@ -1204,6 +1281,17 @@ document.addEventListener('change', e => {
     S.estado.config.compras = c;
     el.closest('tr').classList.toggle('tildado', el.checked);
     guardarConfig('compras', c).then(ok => { if (!ok) { S.estado.config.compras = antes; renderSeguro(); } });
+    return;
+  }
+  if (el.dataset.act === 'anular') {
+    const antes = S.estado.config.ajustes;
+    const an = Object.assign({}, anulados());
+    if (el.checked) delete an[el.dataset.id]; else an[el.dataset.id] = true;
+    const nuevo = Object.assign({}, antes || {}, {anulados: an});
+    S.estado.config.ajustes = nuevo;
+    if (S.admin.ajDraft) S.admin.ajDraft.anulados = an;
+    render();
+    guardarConfig('ajustes', nuevo).then(ok => { if (!ok) { S.estado.config.ajustes = antes; renderSeguro(); } });
     return;
   }
   if (el.dataset.act === 'pago') {
