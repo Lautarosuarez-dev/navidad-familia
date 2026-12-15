@@ -132,6 +132,16 @@ details.anular summary{font-size:18px}
 .anu{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--borde);cursor:pointer}
 .anu input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--verde2)}
 .anu.no .t{text-decoration:line-through;color:#999}
+.anu-t.fuera{color:#999}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{border:2px solid var(--borde);background:#fff;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;text-align:left;cursor:pointer;color:var(--texto)}
+.chip small{display:block;font-weight:600;font-size:13px;color:var(--suave)}
+.chip.on{border-color:var(--verde2);background:#eef6ef}
+.chip.fuera{color:#999;background:#f3f0e8}
+.chip.fuera .cn{text-decoration:line-through}
+.chip.fuera small{color:var(--rojo)}
+.caja-top{background:#fff;border:2px solid var(--borde);border-radius:14px;padding:12px 14px;margin:8px 0}
+.caja-top ul{margin:8px 0 0;padding-left:18px}
 .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .campo{display:block;margin:10px 0}
 .campo span{display:block;font-weight:800;font-size:16px;margin-bottom:4px}
@@ -304,14 +314,14 @@ const DEFAULT_MENU = {
     {id:'coca',cat:'bebida',n:'Coca-Cola',ing:[['coca',1]]},
     {id:'doblecola',cat:'bebida',n:'Doble Cola',ing:[['doblecola',1]]},
     {id:'pritty',cat:'bebida',n:'Pritty',desc:'Lima-limón',ing:[['pritty',1]]},
-    {id:'saborizada',cat:'bebida',n:'Agua saborizada',ing:[['saborizada',1]]},
-    {id:'agua',cat:'bebida',n:'Agua',ing:[['agua',1]]},
+    {id:'saborizada',cat:'bebida',agua:true,n:'Agua saborizada',ing:[['saborizada',1]]},
+    {id:'agua',cat:'bebida',agua:true,n:'Agua',ing:[['agua',1]]},
 
-    {id:'pandulce',cat:'postre',grupo:'Dulces',n:'Pan dulce',ing:[['pandulce',1/6]]},
-    {id:'turron',cat:'postre',grupo:'Dulces',n:'Turrón',ing:[['turron',1/4]]},
-    {id:'garrapinada',cat:'postre',grupo:'Dulces',n:'Garrapiñadas',ing:[['garrapinada',40]]},
-    {id:'budin',cat:'postre',grupo:'Dulces',n:'Budín',ing:[['budin',1/8]]},
-    {id:'bocado',cat:'postre',grupo:'Dulces',n:'Bocado de maní',ing:[['bocado',2]]},
+    {id:'pandulce',cat:'postre',grupo:'Dulces',mesa:true,n:'Pan dulce',ing:[['pandulce',1/6]]},
+    {id:'turron',cat:'postre',grupo:'Dulces',mesa:true,n:'Turrón',ing:[['turron',1/4]]},
+    {id:'garrapinada',cat:'postre',grupo:'Dulces',mesa:true,n:'Garrapiñadas',ing:[['garrapinada',40]]},
+    {id:'budin',cat:'postre',grupo:'Dulces',mesa:true,n:'Budín',ing:[['budin',1/8]]},
+    {id:'bocado',cat:'postre',grupo:'Dulces',mesa:true,n:'Bocado de maní',ing:[['bocado',2]]},
     {id:'frutas',cat:'postre',grupo:'Dulces',n:'Ensalada de frutas',ing:[['frutas',200]]},
     {id:'grido1',cat:'postre',grupo:'Helado Grido · pote familiar de 3 litros',pote:true,n:'Familiar N° 1',desc:'Crema americana, dulce de leche y chocolate',ing:[['grido1',1]]},
     {id:'grido2',cat:'postre',grupo:'Helado Grido · pote familiar de 3 litros',pote:true,n:'Familiar N° 2',desc:'Crema americana, frutilla y dulce de leche granizado',ing:[['grido2',1]]},
@@ -400,6 +410,23 @@ function anulados() {
   const x = ajustes().anulados;
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 }
+// Secciones enteras que no se compran: {entrada: true, mesa: true, ...}
+function suspendidas() {
+  const x = ajustes().suspendidas;
+  return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+}
+// Sección para el panel: el postre se divide en helado/postre y mesa dulce
+const seccion = d => d.cat === 'postre' ? (d.mesa ? 'mesa' : 'postre') : d.cat;
+const SECCIONES = [
+  {s: 'entrada', t: 'Entrada', top: 2},
+  {s: 'carne', t: 'Asado', top: 5, nota: 'los 5 cortes más votados; chorizo, morcilla y lo que va por persona se compran igual'},
+  {s: 'acomp', t: 'Guarnición', top: 0},
+  {s: 'bebida', t: 'Bebidas', top: 1, nota: 'una sola gaseosa, la más votada; las aguas quedan como se eligieron'},
+  {s: 'postre', t: 'Postre', top: 1, nota: 'el más votado, para todos'},
+  {s: 'mesa', t: 'Mesa dulce', top: 0},
+  {s: 'brindis', t: 'Brindis', top: 1, nota: 'el que no eligió brinda con la gaseosa'},
+  {s: 'basico', t: 'Básicos (para todos)', top: 0}
+];
 function cerrado() {
   const c = ajustes().cierre;
   if (!c) return false;
@@ -487,6 +514,16 @@ function guardarConfig(clave, valor, msg) {
   });
 }
 
+// Cambia parte de los ajustes al instante y lo guarda; si falla, vuelve atrás
+function cambiarAjustes(parche, msg) {
+  const antes = S.estado.config.ajustes;
+  const nuevo = Object.assign({}, antes || {}, parche);
+  S.estado.config.ajustes = nuevo;
+  if (S.admin.ajDraft) Object.assign(S.admin.ajDraft, parche);
+  render();
+  return guardarConfig('ajustes', nuevo, msg).then(ok => { if (!ok) { S.estado.config.ajustes = antes; renderSeguro(); } return ok; });
+}
+
 async function cargar() {
   S.screen = 'cargando'; render();
   try {
@@ -504,7 +541,9 @@ function calcular() {
   const m = menu(), a = ajustes();
   const dish = {};
   m.dishes.forEach(d => { dish[d.id] = d; });
-  const anul = anulados();
+  const anul = anulados(), susp = suspendidas();
+  // No se compra si el admin lo destildó o si sacó toda la sección
+  const off = d => !!anul[d.id] || !!susp[seccion(d)];
   const tot = {}, totAlc = {}, src = {};
   // src[ingrediente][plato] = personas que lo pidieron (para mostrar "para qué" en Compras)
   const add = (id, q, alc, depth, dId, quien) => {
@@ -546,15 +585,16 @@ function calcular() {
 
   // Si todo lo que eligió alguien de un tipo quedó anulado, se le asigna lo más votado que sí se compra
   const masVotado = (cat, pred) => {
-    const ds = m.dishes.filter(d => d.cat === cat && d.activo !== false && !anul[d.id] && pred(d) && (conteo[d.id] || []).length)
+    const ds = m.dishes.filter(d => d.cat === cat && d.activo !== false && !off(d) && pred(d) && (conteo[d.id] || []).length)
       .sort((x, y) => conteo[y.id].length - conteo[x.id].length);
     return ds.length ? [ds[0]] : [];
   };
   const filtrar = (orig, cat, pred) => {
-    const pool = orig.filter(pred), k = pool.filter(d => !anul[d.id]);
+    const pool = orig.filter(pred), k = pool.filter(d => !off(d));
     return pool.length && !k.length ? masVotado(cat, pred) : k;
   };
   const todo = () => true;
+  const esGaseosa = d => !d.alc && !d.agua;
 
   nombres.forEach(nombre => {
     const datos = (S.estado.elecciones[nombre] || {}).datos || {};
@@ -573,11 +613,11 @@ function calcular() {
     const reparto = filtrar(carnes, 'carne', d => !d.fijo);
     const W = reparto.reduce((s, d) => s + Math.max(0, num(d.w, 1)), 0);
     reparto.forEach(d => { if (W > 0) usar(d, num(a.carneG, 450) * h * Math.max(0, num(d.w, 1)) / W, nombre); });
-    carnes.filter(d => d.fijo && !anul[d.id]).forEach(d => usar(d, h, nombre));
+    carnes.filter(d => d.fijo && !off(d)).forEach(d => usar(d, h, nombre));
 
     // Acompañamiento: el plato (platoG) se reparte entre los ingredientes
     const ac = elegir(datos.acomp, 'acomp');
-    const ver = filtrar(ac, 'acomp', d => !d.aderezo), ade = ac.filter(d => d.aderezo && !anul[d.id]);
+    const ver = filtrar(ac, 'acomp', d => !d.aderezo), ade = ac.filter(d => d.aderezo && !off(d));
     const G = ver.reduce((s, d) => s + Math.max(0, num(d.g, 100)), 0);
     const esc2 = G > 0 ? Math.min(1.5, Math.max(.4, num(a.platoG, 300) * h / G)) : 0;
     ver.forEach(d => usar(d, esc2, nombre));
@@ -585,23 +625,30 @@ function calcular() {
 
     // Bebidas: volumen por persona repartido entre las que eligió
     const beb = elegir(datos.bebidas, 'bebida');
-    const sin = filtrar(beb, 'bebida', d => !d.alc), con = beb.filter(d => d.alc && !anul[d.id]);
+    const gas = filtrar(beb, 'bebida', esGaseosa), aguas = beb.filter(d => !d.alc && d.agua && !off(d));
+    const sin = gas.concat(aguas), con = beb.filter(d => d.alc && !off(d));
     sin.forEach(d => usar(d, num(a.sinAlcML, 1500) * h / sin.length, nombre));
     con.forEach(d => usar(d, num(a.brindisML, 250) / con.length, nombre));
 
-    // Postre: por persona; el helado se reparte entre los potes que eligió
+    // Postre: el helado es para todos (si no eligió pote, va el más votado)
     const po = elegir(datos.postres, 'postre');
-    const potes = filtrar(po, 'postre', d => d.pote);
-    filtrar(po, 'postre', d => !d.pote).forEach(d => usar(d, 1, nombre));
+    let potes = filtrar(po, 'postre', d => d.pote);
+    if (!potes.length) potes = masVotado('postre', d => d.pote);
     potes.forEach(d => usar(d, num(a.heladoG, 150) / potes.length, nombre));
+    // Mesa dulce y otros postres: lo que eligió, uno de cada uno
+    po.filter(d => !d.pote && !off(d)).forEach(d => usar(d, 1, nombre));
 
-    // Brindis
+    // Brindis: el que no eligió (o le quedó anulado) brinda con su gaseosa
     const br = filtrar(elegir(datos.brindis, 'brindis'), 'brindis', todo);
     br.forEach(d => usar(d, num(a.brindisML, 250) / br.length, nombre));
+    if (!br.length && !susp.brindis) {
+      const g = gas.length ? gas : masVotado('bebida', esGaseosa);
+      g.forEach(d => usar(d, num(a.brindisML, 250) / g.length, nombre));
+    }
   });
 
   // Básicos: por cada adulto que eligió
-  if (n > 0) m.dishes.filter(d => d.cat === 'basico' && d.activo !== false && !anul[d.id]).forEach(d => usar(d, n, null));
+  if (n > 0) m.dishes.filter(d => d.cat === 'basico' && d.activo !== false && !off(d)).forEach(d => usar(d, n, null));
 
   const chicos = Math.max(0, num(a.chicos, 0)), fChico = Math.max(0, num(a.factorChico, .4));
   const kid = n > 0 ? 1 + chicos * fChico / n : 1;
@@ -638,7 +685,9 @@ function calcular() {
   }
   const filasOk = filas.filter(f => f.comprar > 0);
   filasOk.sort((x, y) => String(x.it.n).localeCompare(String(y.it.n), 'es'));
-  return {filas: filasOk, conteo, otras: Object.values(otras), n, chicos, marg, potes};
+  const otrasL = Object.values(otras);
+  const otrasCompra = otrasL.filter(o => o.cat === 'postre' ? !(susp.postre && susp.mesa) : !susp[o.cat]);
+  return {filas: filasOk, conteo, otras: otrasL, otrasCompra, n, chicos, marg, potes};
 }
 
 /* ====================== pantallas de la familia ====================== */
@@ -949,9 +998,9 @@ function adminCompras() {
       <td class="num">${num(f.it.price, 0) > 0 ? plata(f.costo) : '<span class="small">sin precio</span>'}</td></tr>`).join('')}
     </table>`).join('')}
   ${c.potes ? `<p class="small">Helado: alcanza con ${c.potes} pote(s) de 3 L para todos. Se asignan a los más votados.</p>` : ''}
-  ${c.otras.length ? `<div class="tienda">Pedidos que no están en el menú</div>
+  ${c.otrasCompra.length ? `<div class="tienda">Pedidos que no están en el menú</div>
     <p class="small">No se pueden calcular solos: decidí si los comprás y cuánto.</p>
-    <table><tr><th>Pedido</th><th>Paso</th><th>Quién</th></tr>${c.otras.map(o => `<tr><td><b>${esc(o.t)}</b></td>
+    <table><tr><th>Pedido</th><th>Paso</th><th>Quién</th></tr>${c.otrasCompra.map(o => `<tr><td><b>${esc(o.t)}</b></td>
       <td class="small">${esc((PASOS.find(p => p.cat === o.cat) || {}).titulo || '')}</td><td class="small">${o.quien.map(esc).join(', ')}</td></tr>`).join('')}</table>` : ''}
   <div class="kpis" style="margin-top:16px"><div class="kpi"><b>${plata(total)}</b><small>costo estimado total</small></div></div>
   ${faltanPrecios ? '<div class="aviso">Hay cosas sin precio. Cargalos en <b>Menú y precios</b> para que el estimado sea completo.</div>' : ''}`;
@@ -972,24 +1021,71 @@ function paraHtml(f, n) {
 }
 
 // Lista de lo elegido con tilde: destildado = no se compra
+// Platos de una sección que compiten en el top (no cuentan lo que va por persona ni las aguas)
+function poolTop(x, c) {
+  const votos = d => (c.conteo[d.id] || []).length;
+  return menu().dishes.filter(d => seccion(d) === x.s && d.activo !== false && votos(d)
+    && !(x.s === 'carne' && d.fijo) && !(x.s === 'bebida' && (d.agua || d.alc)))
+    .sort((p, q) => votos(q) - votos(p));
+}
+
+// Arma la lista de anulados dejando solo los más votados de cada sección
+function anuladosTop(c) {
+  const votos = d => (c.conteo[d.id] || []).length;
+  const prev = anulados(), an = {};
+  menu().dishes.filter(d => d.cat === 'basico' && prev[d.id]).forEach(d => { an[d.id] = true; });
+  SECCIONES.filter(x => x.top > 0).forEach(x => {
+    const pool = poolTop(x, c);
+    if (pool.length <= x.top) return;
+    const v = votos(pool[x.top - 1]);
+    const mayores = pool.filter(d => votos(d) > v);
+    const iguales = pool.filter(d => votos(d) === v).slice(0, x.top - mayores.length);
+    const queda = new Set(mayores.concat(iguales));
+    pool.filter(d => !queda.has(d)).forEach(d => { an[d.id] = true; });
+  });
+  return an;
+}
+
+// Aviso si el último lugar del top está empatado
+function empateTop(x, c) {
+  if (!(x.top > 0)) return '';
+  const votos = d => (c.conteo[d.id] || []).length;
+  const pool = poolTop(x, c);
+  if (pool.length <= x.top) return '';
+  const v = votos(pool[x.top - 1]);
+  if (votos(pool[x.top]) !== v) return '';
+  const emp = pool.filter(d => votos(d) === v);
+  const lugares = x.top - pool.filter(d => votos(d) > v).length;
+  return `<div class="aviso">Empate: ${emp.map(d => esc(nombrePlato(d))).join(', ')} tienen ${v} votos y quedan ${lugares} lugar(es).
+    Tildá los que prefieras.</div>`;
+}
+
 function bloqueAnular(c) {
-  const m = menu(), an = anulados();
-  const cats = PASOS.map(p => ({cat: p.cat, t: p.titulo})).concat([{cat: 'basico', t: 'Básicos (para todos)'}]);
+  const m = menu(), an = anulados(), susp = suspendidas();
   const cuantos = Object.keys(an).filter(id => an[id] && m.dishes.some(d => d.id === id)).length;
-  const secciones = cats.map(({cat, t}) => {
-    const ds = m.dishes.filter(d => d.cat === cat && d.activo !== false && (cat === 'basico' || (c.conteo[d.id] || []).length))
-      .sort((x, y) => (c.conteo[y.id] || []).length - (c.conteo[x.id] || []).length);
+  const chips = SECCIONES.map(x => `<button class="chip ${susp[x.s] ? 'fuera' : 'on'}" data-act="suspender" data-s="${x.s}" aria-pressed="${!susp[x.s]}">
+    <span class="cn">${esc(x.t)}</span><small>${susp[x.s] ? 'no se compra' : 'se compra'}</small></button>`).join('');
+  const reglas = SECCIONES.filter(x => !susp[x.s]).map(x => `<li><b>${esc(x.t)}:</b> ${x.top > 0 ? (x.nota || `los ${x.top} más votados`) : 'todo lo elegido'}</li>`).join('');
+  const secciones = SECCIONES.map(x => {
+    const ds = m.dishes.filter(d => seccion(d) === x.s && d.activo !== false && (x.s === 'basico' || (c.conteo[d.id] || []).length))
+      .sort((p, q) => (c.conteo[q.id] || []).length - (c.conteo[p.id] || []).length);
     if (!ds.length) return '';
-    return `<div class="anu-t">${esc(t)}</div>${ds.map(d => {
+    if (susp[x.s]) return `<div class="anu-t fuera">${esc(x.t)} <span class="small">· sección sacada, no suma nada</span></div>`;
+    return `<div class="anu-t">${esc(x.t)}</div>${empateTop(x, c)}${ds.map(d => {
       const l = c.conteo[d.id] || [];
       return `<label class="anu ${an[d.id] ? 'no' : ''}"><input type="checkbox" data-act="anular" data-id="${esc(d.id)}" ${an[d.id] ? '' : 'checked'}>
-        <span><span class="t">${esc(nombrePlato(d))}</span>${cat === 'basico' ? '' : ` <span class="small">(${l.length}: ${quienes(l, c.n)})</span>`}
+        <span><span class="t">${esc(nombrePlato(d))}</span>${x.s === 'basico' ? '' : ` <span class="small">(${l.length}: ${quienes(l, c.n)})</span>`}
         ${an[d.id] ? '<span class="small"> · no se compra</span>' : ''}</span></label>`;
     }).join('')}`;
   }).join('');
-  return `<details class="plato anular" data-id="__anular"><summary>Elegir qué se compra${cuantos ? ` <span class="off">(${cuantos} sin comprar)</span>` : ''}</summary>
+  return `<div class="tienda">Qué se compra</div>
+    <p class="small">Tocá una sección para sacarla o volver a sumarla. Lo que eligió la familia no se borra.</p>
+    <div class="chips">${chips}</div>
+    <div class="caja-top"><button class="btn chico" data-act="aplicarTop">Quedarse con los más votados</button>
+      <ul class="small">${reglas}</ul></div>
+    <details class="plato anular" data-id="__anular"><summary>Ver y cambiar cada opción${cuantos ? ` <span class="off">(${cuantos} sin comprar)</span>` : ''}</summary>
     <p class="small">Destildá lo que no vas a comprar. Lo que esa persona tenía para eso pasa a lo otro que eligió del mismo tipo
-    (si no eligió otra cosa, pasa a lo más votado). Los pedidos de la familia no se borran.</p>
+    (si no eligió otra cosa, pasa a lo más votado).</p>
     ${secciones}</details>`;
 }
 
@@ -997,7 +1093,7 @@ function textoLista(c) {
   const porTienda = porTiendaDe(c);
   let t = 'Lista de compras - Cena de Navidad\n' + Object.keys(SHOPS).filter(s => porTienda[s]).map(s =>
     '\n' + SHOPS[s].toUpperCase() + '\n' + porTienda[s].map(f => `- ${f.it.n}: ${fmt(f.comprar)} ${f.it.packN}`).join('\n')).join('\n');
-  if (c.otras.length) t += '\n\nPEDIDOS FUERA DEL MENÚ\n' + c.otras.map(o => `- ${o.t} (${o.quien.join(', ')})`).join('\n');
+  if (c.otrasCompra.length) t += '\n\nPEDIDOS FUERA DEL MENÚ\n' + c.otrasCompra.map(o => `- ${o.t} (${o.quien.join(', ')})`).join('\n');
   return t;
 }
 
@@ -1265,10 +1361,22 @@ document.addEventListener('click', async e => {
       a.personas = [...new Set(a.personas.map(s => String(s).trim().slice(0, 40)).filter(Boolean))];
       if (!a.personas.length) { alert('Tiene que haber al menos una persona.'); break; }
       a.anulados = clone(anulados());
+      a.suspendidas = clone(suspendidas());
       guardarConfig('ajustes', a, 'Ajustes guardados').then(ok => { if (ok) { S.admin.ajDraft = null; renderSeguro(); } });
       break;
     }
     case 'descartarAjustes': S.admin.ajDraft = null; render(); break;
+    case 'suspender': {
+      const su = Object.assign({}, suspendidas()), s = b.dataset.s;
+      if (su[s]) delete su[s]; else su[s] = true;
+      cambiarAjustes({suspendidas: su});
+      break;
+    }
+    case 'aplicarTop':
+      if (confirm('Se van a destildar las opciones menos votadas de cada sección (reemplaza lo que destildaste a mano). ¿Seguir?')) {
+        cambiarAjustes({anulados: anuladosTop(calcular())}, 'Listo: quedaron los más votados');
+      }
+      break;
   }
 });
 
@@ -1284,14 +1392,9 @@ document.addEventListener('change', e => {
     return;
   }
   if (el.dataset.act === 'anular') {
-    const antes = S.estado.config.ajustes;
     const an = Object.assign({}, anulados());
     if (el.checked) delete an[el.dataset.id]; else an[el.dataset.id] = true;
-    const nuevo = Object.assign({}, antes || {}, {anulados: an});
-    S.estado.config.ajustes = nuevo;
-    if (S.admin.ajDraft) S.admin.ajDraft.anulados = an;
-    render();
-    guardarConfig('ajustes', nuevo).then(ok => { if (!ok) { S.estado.config.ajustes = antes; renderSeguro(); } });
+    cambiarAjustes({anulados: an});
     return;
   }
   if (el.dataset.act === 'pago') {
